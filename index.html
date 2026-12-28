@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual Monitoring Power Meter (MQTT)</title>
+  <!-- Library MQTT.js, Apache ECharts, dan SheetJS (Excel .xlsx) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0e1117;
+      color: #fafafa;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .header h1 { font-size: 1.6rem; }
+    .badge {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .badge.connected { background: #155724; color: #d4edda; }
+    .badge.disconnected { background: #721c24; color: #f8d7da; }
+    .subinfo {
+      font-size: 0.85rem;
+      color: #a0a6b1;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #262730;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-excel {
+      background: #1f6feb;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .btn-excel:hover { background: #388bfd; }
+    .grid-main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .panel {
+      background: #161a24;
+      border: 1px solid #262b38;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .gauge-box {
+      background: #0e1117;
+      border-radius: 8px;
+      height: 185px;
+      width: 100%;
+    }
+    .metric-bar {
+      background: #0e1117;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .metric-bar span { color: #a0a6b1; font-size: 0.9rem; }
+    .metric-bar strong { font-size: 1.35rem; }
+    .trend-box {
+      background: #0e1117;
+      border-radius: 8px;
+      height: 170px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>⚡ Dual Monitoring Power Meter (MQTT)</h1>
+    <div id="statusBadge" class="badge disconnected">● DISCONNECTED</div>
+  </div>
+
+  <div class="subinfo">
+    <div>Broker: <code>vfa1f421.aka.ap-southeast-1.emqxsl.com:8084 (WSS)</code> | Topik: <code>polines/powermeter/#</code></div>
+    <button class="btn-excel" onclick="downloadExcel()">📥 Download Log Data (.xlsx)</button>
+  </div>
+
+  <div class="grid-main">
+    <!-- KOLOM KIRI: SCHNEIDER PM2200 -->
+    <div class="panel">
+      <h2>🔵 Schneider PM2200</h2>
+      <div class="grid-2">
+        <div id="g_pm_v" class="gauge-box"></div>
+        <div id="g_pm_a" class="gauge-box"></div>
+        <div id="g_pm_hz" class="gauge-box"></div>
+        <div id="g_pm_kwh" class="gauge-box"></div>
+      </div>
+      <div class="metric-bar">
+        <span>Total Daya Aktif</span>
+        <strong id="m_pm_kw" style="color:#2196F3;">0.00 kW</strong>
+      </div>
+      <div class="grid-2">
+        <div id="t_pm_v" class="trend-box"></div>
+        <div id="t_pm_a" class="trend-box"></div>
+        <div id="t_pm_hz" class="trend-box"></div>
+        <div id="t_pm_kw" class="trend-box"></div>
+      </div>
+    </div>
+
+    <!-- KOLOM KANAN: RENATTA AX9L -->
+    <div class="panel">
+      <h2>🟠 Renatta AX9L</h2>
+      <div class="grid-2">
+        <div id="g_ax_v" class="gauge-box"></div>
+        <div id="g_ax_a" class="gauge-box"></div>
+        <div id="g_ax_hz" class="gauge-box"></div>
+        <div id="g_ax_kwh" class="gauge-box"></div>
+      </div>
+      <div class="metric-bar">
+        <span>Total Daya Aktif</span>
+        <strong id="m_ax_kw" style="color:#FF9800;">0.00 kW</strong>
+      </div>
+      <div class="grid-2">
+        <div id="t_ax_v" class="trend-box"></div>
+        <div id="t_ax_a" class="trend-box"></div>
+        <div id="t_ax_hz" class="trend-box"></div>
+        <div id="t_ax_kw" class="trend-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= KONFIGURASI EMQX CLOUD (WSS) =================
+    const BROKER_URL = "wss://vfa1f421.aka.ap-southeast-1.emqxsl.com:8084/mqtt";
+    const USERNAME   = "Powermeter";
+    const PASSWORD   = "sorryye";
+    const TOPIC      = "polines/powermeter/#";
+    const MAX_POINTS = 30;
+
+    // Penyimpanan riwayat untuk grafik & export Excel
+    const histPM = [];
+    const histAX = [];
+
+    // ================= HELPER GAUGE & TREND (ECHARTS) =================
+    function createGauge(elId, title, unit, minVal, maxVal, color) {
+      const chart = echarts.init(document.getElementById(elId));
+      chart.setOption({
+        series: [{
+          type: "gauge",
+          min: minVal,
+          max: maxVal,
+          startAngle: 200,
+          endAngle: -20,
+          progress: { show: true, width: 12, itemStyle: { color: color } },
+          pointer: { show: false },
+          axisLine: { lineStyle: { width: 12, color: [[1, "#262b38"]] } },
+          axisTick: { show: false },
+          splitLine: { length: 6, distance: 4, lineStyle: { width: 1, color: "#555" } },
+          axisLabel: { distance: 12, color: "#888", fontSize: 10 },
+          title: { offsetCenter: [0, "-28%"], fontSize: 11, color: "#ccc" },
+          detail: {
+            valueAnimation: true,
+            offsetCenter: [0, "18%"],
+            fontSize: 18,
+            fontWeight: "bold",
+            color: "#fff",
+            formatter: (val) => `${Number(val).toFixed(2)} ${unit}`
+          },
+          data: [{ value: 0, name: title }]
+        }]
+      });
+      return chart;
+    }
+
+    function createTrend(elId, title, color) {
+      const chart = echarts.init(document.getElementById(elId));
+      chart.setOption({
+        title: { text: title, left: 8, top: 6, textStyle: { color: "#ccc", fontSize: 11, fontWeight: "normal" } },
+        grid: { left: 40, right: 12, top: 32, bottom: 24 },
+        xAxis: { type: "category", data: [], axisLabel: { color: "#888", fontSize: 9 }, axisLine: { lineStyle: { color: "#333" } } },
+        yAxis: { type: "value", scale: true, axisLabel: { color: "#888", fontSize: 9 }, splitLine: { lineStyle: { color: "#1f2430" } } },
+        tooltip: { trigger: "axis" },
+        series: [{
+          type: "line",
+          data: [],
+          smooth: true,
+          showSymbol: true,
+          symbolSize: 4,
+          lineStyle: { color: color, width: 2 },
+          itemStyle: { color: color }
+        }]
+      });
+      return chart;
+    }
+
+    // Inisialisasi 8 Gauge
+    const gPmV   = createGauge("g_pm_v", "Tegangan (V)", "V", 0, 260, "#2196F3");
+    const gPmA   = createGauge("g_pm_a", "Arus (A)", "A", 0, 5, "#2196F3");
+    const gPmHz  = createGauge("g_pm_hz", "Frekuensi (Hz)", "Hz", 45, 55, "#2196F3");
+    const gPmKwh = createGauge("g_pm_kwh", "Energi (kWh)", "kWh", 0, 100, "#2196F3");
+
+    const gAxV   = createGauge("g_ax_v", "Tegangan (V)", "V", 0, 260, "#FF9800");
+    const gAxA   = createGauge("g_ax_a", "Arus (A)", "A", 0, 5, "#FF9800");
+    const gAxHz  = createGauge("g_ax_hz", "Frekuensi (Hz)", "Hz", 45, 55, "#FF9800");
+    const gAxKwh = createGauge("g_ax_kwh", "Energi (kWh)", "kWh", 0, 100, "#FF9800");
+
+    // Inisialisasi 8 Grafik Tren
+    const tPmV  = createTrend("t_pm_v", "Tren Tegangan (V)", "#2196F3");
+    const tPmA  = createTrend("t_pm_a", "Tren Arus (A)", "#2196F3");
+    const tPmHz = createTrend("t_pm_hz", "Tren Frekuensi (Hz)", "#2196F3");
+    const tPmKw = createTrend("t_pm_kw", "Tren Daya Aktif (kW)", "#2196F3");
+
+    const tAxV  = createTrend("t_ax_v", "Tren Tegangan (V)", "#FF9800");
+    const tAxA  = createTrend("t_ax_a", "Tren Arus (A)", "#FF9800");
+    const tAxHz = createTrend("t_ax_hz", "Tren Frekuensi (Hz)", "#FF9800");
+    const tAxKw = createTrend("t_ax_kw", "Tren Daya Aktif (kW)", "#FF9800");
+
+    // Auto-resize saat jendela browser berubah ukuran
+    const allCharts = [gPmV, gPmA, gPmHz, gPmKwh, gAxV, gAxA, gAxHz, gAxKwh, tPmV, tPmA, tPmHz, tPmKw, tAxV, tAxA, tAxHz, tAxKw];
+    window.addEventListener("resize", () => allCharts.forEach(c => c.resize()));
+
+    function updateGauge(chart, val) {
+      chart.setOption({ series: [{ data: [{ value: Number(val) }] }] });
+    }
+
+    function updateTrend(chart, labels, values) {
+      chart.setOption({
+        xAxis: { data: labels },
+        series: [{ data: values }]
+      });
+    }
+
+    // ================= KONEKSI MQTT OVER WEBSOCKETS =================
+    const statusBadge = document.getElementById("statusBadge");
+    const client = mqtt.connect(BROKER_URL, {
+      username: USERNAME,
+      password: PASSWORD,
+      reconnectPeriod: 3000,
+      clientId: "web_dash_" + Math.random().toString(16).slice(2, 10)
+    });
+
+    client.on("connect", () => {
+      statusBadge.textContent = "● CONNECTED";
+      statusBadge.className = "badge connected";
+      client.subscribe(TOPIC);
+    });
+
+    client.on("close", () => {
+      statusBadge.textContent = "● DISCONNECTED";
+      statusBadge.className = "badge disconnected";
+    });
+
+    client.on("error", () => {
+      statusBadge.textContent = "● DISCONNECTED";
+      statusBadge.className = "badge disconnected";
+    });
+
+    client.on("message", (topic, message) => {
+      try {
+        const d = JSON.parse(message.toString());
+        const waktu = new Date().toLocaleTimeString("id-ID", { hour12: false });
+        const row = {
+          Waktu: waktu,
+          V: Number(d.V ?? 0),
+          A: Number(d.A ?? 0),
+          Hz: Number(d.Hz ?? 0),
+          kW: Number(d.kW ?? 0),
+          kWh: Number(d.kWh ?? 0)
+        };
+
+        if (topic.includes("pm2200")) {
+          histPM.push(row);
+          if (histPM.length > 500) histPM.shift();
+          const slice = histPM.slice(-MAX_POINTS);
+          const lbl = slice.map(r => r.Waktu);
+
+          updateGauge(gPmV, row.V);
+          updateGauge(gPmA, row.A);
+          updateGauge(gPmHz, row.Hz);
+          updateGauge(gPmKwh, row.kWh);
+          document.getElementById("m_pm_kw").textContent = `${row.kW.toFixed(2)} kW`;
+
+          updateTrend(tPmV, lbl, slice.map(r => r.V.toFixed(2)));
+          updateTrend(tPmA, lbl, slice.map(r => r.A.toFixed(2)));
+          updateTrend(tPmHz, lbl, slice.map(r => r.Hz.toFixed(2)));
+          updateTrend(tPmKw, lbl, slice.map(r => r.kW.toFixed(2)));
+        } else if (topic.includes("ax9l")) {
+          histAX.push(row);
+          if (histAX.length > 500) histAX.shift();
+          const slice = histAX.slice(-MAX_POINTS);
+          const lbl = slice.map(r => r.Waktu);
+
+          updateGauge(gAxV, row.V);
+          updateGauge(gAxA, row.A);
+          updateGauge(gAxHz, row.Hz);
+          updateGauge(gAxKwh, row.kWh);
+          document.getElementById("m_ax_kw").textContent = `${row.kW.toFixed(2)} kW`;
+
+          updateTrend(tAxV, lbl, slice.map(r => r.V.toFixed(2)));
+          updateTrend(tAxA, lbl, slice.map(r => r.A.toFixed(2)));
+          updateTrend(tAxHz, lbl, slice.map(r => r.Hz.toFixed(2)));
+          updateTrend(tAxKw, lbl, slice.map(r => r.kW.toFixed(2)));
+        }
+      } catch (e) {
+        console.error("Parse error:", e);
+      }
+    });
+
+    // ================= EXPORT EXCEL (.xlsx) =================
+    function downloadExcel() {
+      if (histPM.length === 0 && histAX.length === 0) {
+        alert("Belum ada data untuk diunduh!");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histPM), "PM2200");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histAX), "AX9L");
+      const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      XLSX.writeFile(wb, `log_powermeter_${ts}.xlsx`);
+    }
+  </script>
+</body>
+</html>
