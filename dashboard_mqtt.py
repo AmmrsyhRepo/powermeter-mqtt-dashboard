@@ -17,7 +17,7 @@ st.set_page_config(
 )
 
 # ================= KONFIGURASI EMQX CLOUD =================
-BROKER = "vfa1f421.ala.ap-southeast-1.emqxsl.com"
+BROKER = "vfa1f421.aka.ap-southeast-1.emqxsl.com"
 PORT = 8883
 USERNAME = "Powermeter"
 PASSWORD = "sorryye"
