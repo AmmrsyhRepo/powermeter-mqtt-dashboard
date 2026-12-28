@@ -38,7 +38,7 @@ st.markdown("""
 BROKER = "vfa1f421.aka.ap-southeast-1.emqxsl.com"
 PORT = 8883
 USERNAME = "Powermeter"
-PASSWORD = "Sorryye"
+PASSWORD = "sorryye"
 TOPIC_SUB = "polines/powermeter/#"
 
 # Penyimpanan bersama di memori (thread-safe untuk Streamlit fragment)
