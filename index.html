@@ -64,8 +64,10 @@
     }
     .panel-head {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 10px;
     }
     .panel-head h2 {
@@ -74,15 +76,20 @@
       align-items: center;
       gap: 6px;
     }
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .energy-pill {
       background: #0e1117;
       border: 1px solid #262b38;
       border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 0.8rem;
+      padding: 4px 9px;
+      font-size: 0.78rem;
       color: #a0a6b1;
     }
-    .energy-pill strong { font-size: 0.98rem; margin-left: 4px; }
+    .energy-pill strong { font-size: 0.92rem; margin-left: 4px; }
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -142,7 +149,7 @@
       align-items: center;
     }
     .logger-scroll {
-      max-height: 92px; /* Pas sekitar 3 baris + header */
+      max-height: 92px;
       overflow-y: auto;
       border: 1px solid #1f2430;
       border-radius: 6px;
@@ -187,7 +194,10 @@
     <div class="panel">
       <div class="panel-head">
         <h2>🔵 Schneider PM2200</h2>
-        <div class="energy-pill">Total Energi:<strong id="m_pm_kwh" style="color:#2196F3;">0.000 kWh</strong></div>
+        <div class="pill-group">
+          <div class="energy-pill">Faktor Daya:<strong id="m_pm_pf" style="color:#34d399;">0.00</strong></div>
+          <div class="energy-pill">Total Energi:<strong id="m_pm_kwh" style="color:#2196F3;">0.000 kWh</strong></div>
+        </div>
       </div>
       <div class="grid-4">
         <div class="gauge-card">
@@ -219,7 +229,10 @@
     <div class="panel">
       <div class="panel-head">
         <h2>🟠 Renatta AX9L</h2>
-        <div class="energy-pill">Total Energi:<strong id="m_ax_kwh" style="color:#FF9800;">0.000 kWh</strong></div>
+        <div class="pill-group">
+          <div class="energy-pill">Faktor Daya:<strong id="m_ax_pf" style="color:#34d399;">0.00</strong></div>
+          <div class="energy-pill">Total Energi:<strong id="m_ax_kwh" style="color:#FF9800;">0.000 kWh</strong></div>
+        </div>
       </div>
       <div class="grid-4">
         <div class="gauge-card">
@@ -264,11 +277,12 @@
             <th>Arus (A)</th>
             <th>Frekuensi (Hz)</th>
             <th>Daya Aktif (kW)</th>
+            <th>Faktor Daya</th>
             <th>Energi (kWh)</th>
           </tr>
         </thead>
         <tbody id="logBody">
-          <tr><td colspan="7" style="color:#6b7280;padding:8px;">Menunggu data masuk...</td></tr>
+          <tr><td colspan="8" style="color:#6b7280;padding:8px;">Menunggu data masuk...</td></tr>
         </tbody>
       </table>
     </div>
@@ -394,6 +408,7 @@
           <td>${r.A.toFixed(2)}</td>
           <td>${r.Hz.toFixed(2)}</td>
           <td>${r.kW.toFixed(2)}</td>
+          <td>${r.CosPhi.toFixed(2)}</td>
           <td>${r.kWh.toFixed(3)}</td>
         </tr>
       `).join("");
@@ -435,6 +450,7 @@
           A: Number(d.A ?? 0),
           Hz: Number(d.Hz ?? 0),
           kW: Number(d.kW ?? 0),
+          CosPhi: Number(d.PF ?? d.cosphi ?? d.cos_phi ?? 0),
           kWh: Number(d.kWh ?? 0)
         };
 
@@ -448,6 +464,7 @@
           updateGauge(gPmA, row.A);
           updateGauge(gPmHz, row.Hz);
           updateGauge(gPmKw, row.kW);
+          document.getElementById("m_pm_pf").textContent  = row.CosPhi.toFixed(2);
           document.getElementById("m_pm_kwh").textContent = `${row.kWh.toFixed(3)} kWh`;
 
           updateTrend(tPmV,  lbl, slice.map(r => r.V.toFixed(2)));
@@ -465,6 +482,7 @@
           updateGauge(gAxA, row.A);
           updateGauge(gAxHz, row.Hz);
           updateGauge(gAxKw, row.kW);
+          document.getElementById("m_ax_pf").textContent  = row.CosPhi.toFixed(2);
           document.getElementById("m_ax_kwh").textContent = `${row.kWh.toFixed(3)} kWh`;
 
           updateTrend(tAxV,  lbl, slice.map(r => r.V.toFixed(2)));
