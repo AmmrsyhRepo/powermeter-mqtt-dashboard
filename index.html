@@ -4,103 +4,125 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dual Monitoring Power Meter (MQTT)</title>
-  <!-- Library MQTT.js, Apache ECharts, dan SheetJS (Excel .xlsx) -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #0e1117;
       color: #fafafa;
-      padding: 20px;
+      padding: 10px 14px;
+      height: 100%;
     }
     .header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
+      gap: 8px;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #262730;
     }
-    .header h1 { font-size: 1.6rem; }
+    .header-left h1 { font-size: 1.15rem; line-height: 1.2; }
+    .header-left .sub { font-size: 0.72rem; color: #8c95a6; margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
     .badge {
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
     .badge.connected { background: #155724; color: #d4edda; }
     .badge.disconnected { background: #721c24; color: #f8d7da; }
-    .subinfo {
-      font-size: 0.85rem;
-      color: #a0a6b1;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #262730;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
     .btn-excel {
       background: #1f6feb;
       color: #fff;
       border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
+      padding: 5px 12px;
+      border-radius: 6px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.74rem;
     }
     .btn-excel:hover { background: #388bfd; }
     .grid-main {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 20px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-main { grid-template-columns: 1fr; }
     }
     .panel {
       background: #161a24;
       border: 1px solid #262b38;
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: 10px;
+      padding: 10px 12px;
     }
-    .panel h2 {
-      font-size: 1.25rem;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .gauge-box {
-      background: #0e1117;
-      border-radius: 8px;
-      height: 185px;
-      width: 100%;
-    }
-    .metric-bar {
-      background: #0e1117;
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin: 12px 0;
+    .panel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 8px;
     }
-    .metric-bar span { color: #a0a6b1; font-size: 0.9rem; }
-    .metric-bar strong { font-size: 1.35rem; }
+    .panel-head h2 {
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .energy-pill {
+      background: #0e1117;
+      border: 1px solid #262b38;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.76rem;
+      color: #a0a6b1;
+    }
+    .energy-pill strong { font-size: 0.92rem; margin-left: 4px; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 600px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .gauge-card {
+      background: #0e1117;
+      border: 1px solid #1f2430;
+      border-radius: 7px;
+      padding: 5px 4px 2px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .gauge-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 1px;
+      text-align: center;
+    }
+    .gauge-box {
+      width: 100%;
+      height: 112px;
+    }
+    .grid-2-trend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
     .trend-box {
       background: #0e1117;
-      border-radius: 8px;
-      height: 170px;
+      border: 1px solid #1f2430;
+      border-radius: 7px;
+      height: 116px;
       width: 100%;
     }
   </style>
@@ -108,30 +130,42 @@
 <body>
 
   <div class="header">
-    <h1>⚡ Dual Monitoring Power Meter (MQTT)</h1>
-    <div id="statusBadge" class="badge disconnected">● DISCONNECTED</div>
-  </div>
-
-  <div class="subinfo">
-    <div>Broker: <code>vfa1f421.aka.ap-southeast-1.emqxsl.com:8084 (WSS)</code> | Topik: <code>polines/powermeter/#</code></div>
-    <button class="btn-excel" onclick="downloadExcel()">📥 Download Log Data (.xlsx)</button>
+    <div class="header-left">
+      <h1>⚡ Dual Monitoring Power Meter (MQTT)</h1>
+      <div class="sub">Broker: <code>vfa1f421.aka.ap-southeast-1.emqxsl.com:8084 (WSS)</code> &nbsp;|&nbsp; Topik: <code>polines/powermeter/#</code></div>
+    </div>
+    <div class="header-right">
+      <div id="statusBadge" class="badge disconnected">● DISCONNECTED</div>
+      <button class="btn-excel" onclick="downloadExcel()">📥 Download (.xlsx)</button>
+    </div>
   </div>
 
   <div class="grid-main">
     <!-- KOLOM KIRI: SCHNEIDER PM2200 -->
     <div class="panel">
-      <h2>🔵 Schneider PM2200</h2>
-      <div class="grid-2">
-        <div id="g_pm_v" class="gauge-box"></div>
-        <div id="g_pm_a" class="gauge-box"></div>
-        <div id="g_pm_hz" class="gauge-box"></div>
-        <div id="g_pm_kwh" class="gauge-box"></div>
+      <div class="panel-head">
+        <h2>🔵 Schneider PM2200</h2>
+        <div class="energy-pill">Total Energi:<strong id="m_pm_kwh" style="color:#2196F3;">0.000 kWh</strong></div>
       </div>
-      <div class="metric-bar">
-        <span>Total Daya Aktif</span>
-        <strong id="m_pm_kw" style="color:#2196F3;">0.00 kW</strong>
+      <div class="grid-4">
+        <div class="gauge-card">
+          <div class="gauge-label">Tegangan (V)</div>
+          <div id="g_pm_v" class="gauge-box"></div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">Arus (A)</div>
+          <div id="g_pm_a" class="gauge-box"></div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">Frekuensi (Hz)</div>
+          <div id="g_pm_hz" class="gauge-box"></div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">Daya Aktif (kW)</div>
+          <div id="g_pm_kw" class="gauge-box"></div>
+        </div>
       </div>
-      <div class="grid-2">
+      <div class="grid-2-trend">
         <div id="t_pm_v" class="trend-box"></div>
         <div id="t_pm_a" class="trend-box"></div>
         <div id="t_pm_hz" class="trend-box"></div>
@@ -141,18 +175,29 @@
 
     <!-- KOLOM KANAN: RENATTA AX9L -->
     <div class="panel">
-      <h2>🟠 Renatta AX9L</h2>
-      <div class="grid-2">
-        <div id="g_ax_v" class="gauge-box"></div>
-        <div id="g_ax_a" class="gauge-box"></div>
-        <div id="g_ax_hz" class="gauge-box"></div>
-        <div id="g_ax_kwh" class="gauge-box"></div>
+      <div class="panel-head">
+        <h2>🟠 Renatta AX9L</h2>
+        <div class="energy-pill">Total Energi:<strong id="m_ax_kwh" style="color:#FF9800;">0.000 kWh</strong></div>
       </div>
-      <div class="metric-bar">
-        <span>Total Daya Aktif</span>
-        <strong id="m_ax_kw" style="color:#FF9800;">0.00 kW</strong>
+      <div class="grid-4">
+        <div class="gauge-card">
+          <div class="gauge-label">Tegangan (V)</div>
+          <div id="g_ax_v" class="gauge-box"></div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">Arus (A)</div>
+          <div id="g_ax_a" class="gauge-box"></div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">Frekuensi (Hz)</div>
+          <div id="g_ax_hz" class="gauge-box"></div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-label">Daya Aktif (kW)</div>
+          <div id="g_ax_kw" class="gauge-box"></div>
+        </div>
       </div>
-      <div class="grid-2">
+      <div class="grid-2-trend">
         <div id="t_ax_v" class="trend-box"></div>
         <div id="t_ax_a" class="trend-box"></div>
         <div id="t_ax_hz" class="trend-box"></div>
@@ -167,38 +212,48 @@
     const USERNAME   = "Powermeter";
     const PASSWORD   = "sorryye";
     const TOPIC      = "polines/powermeter/#";
-    const MAX_POINTS = 30;
+    const MAX_POINTS = 25;
 
-    // Penyimpanan riwayat untuk grafik & export Excel
     const histPM = [];
     const histAX = [];
 
-    // ================= HELPER GAUGE & TREND (ECHARTS) =================
-    function createGauge(elId, title, unit, minVal, maxVal, color) {
+    // ================= HELPER GAUGE RAPI & COMPACT =================
+    function createGauge(elId, unit, minVal, maxVal, color, decimals = 2) {
       const chart = echarts.init(document.getElementById(elId));
       chart.setOption({
         series: [{
           type: "gauge",
           min: minVal,
           max: maxVal,
+          splitNumber: 2,
+          radius: "92%",
+          center: ["50%", "66%"],
           startAngle: 200,
           endAngle: -20,
-          progress: { show: true, width: 12, itemStyle: { color: color } },
+          progress: { show: true, width: 9, itemStyle: { color: color } },
           pointer: { show: false },
-          axisLine: { lineStyle: { width: 12, color: [[1, "#262b38"]] } },
+          axisLine: { lineStyle: { width: 9, color: [[1, "#262b38"]] } },
           axisTick: { show: false },
-          splitLine: { length: 6, distance: 4, lineStyle: { width: 1, color: "#555" } },
-          axisLabel: { distance: 12, color: "#888", fontSize: 10 },
-          title: { offsetCenter: [0, "-28%"], fontSize: 11, color: "#ccc" },
+          splitLine: { length: 5, distance: 2, lineStyle: { width: 1, color: "#4b5563" } },
+          axisLabel: {
+            distance: -18,
+            color: "#6b7280",
+            fontSize: 9,
+            formatter: (v) => v
+          },
+          title: { show: false },
           detail: {
             valueAnimation: true,
-            offsetCenter: [0, "18%"],
-            fontSize: 18,
+            offsetCenter: [0, "0%"],
+            fontSize: 13,
             fontWeight: "bold",
-            color: "#fff",
-            formatter: (val) => `${Number(val).toFixed(2)} ${unit}`
+            color: "#f8fafc",
+            formatter: (val) => `${Number(val).toFixed(decimals)}\n{unit|${unit}}`,
+            rich: {
+              unit: { fontSize: 9, color: "#94a3b8", lineHeight: 13, fontWeight: "normal" }
+            }
           },
-          data: [{ value: 0, name: title }]
+          data: [{ value: 0 }]
         }]
       });
       return chart;
@@ -207,59 +262,54 @@
     function createTrend(elId, title, color) {
       const chart = echarts.init(document.getElementById(elId));
       chart.setOption({
-        title: { text: title, left: 8, top: 6, textStyle: { color: "#ccc", fontSize: 11, fontWeight: "normal" } },
-        grid: { left: 40, right: 12, top: 32, bottom: 24 },
-        xAxis: { type: "category", data: [], axisLabel: { color: "#888", fontSize: 9 }, axisLine: { lineStyle: { color: "#333" } } },
-        yAxis: { type: "value", scale: true, axisLabel: { color: "#888", fontSize: 9 }, splitLine: { lineStyle: { color: "#1f2430" } } },
+        title: { text: title, left: 6, top: 4, textStyle: { color: "#cbd5e1", fontSize: 10, fontWeight: "normal" } },
+        grid: { left: 36, right: 8, top: 24, bottom: 18 },
+        xAxis: { type: "category", data: [], axisLabel: { color: "#6b7280", fontSize: 8 }, axisLine: { lineStyle: { color: "#2b303a" } } },
+        yAxis: { type: "value", scale: true, axisLabel: { color: "#6b7280", fontSize: 8 }, splitLine: { lineStyle: { color: "#1c212c" } } },
         tooltip: { trigger: "axis" },
         series: [{
           type: "line",
           data: [],
           smooth: true,
           showSymbol: true,
-          symbolSize: 4,
-          lineStyle: { color: color, width: 2 },
+          symbolSize: 3,
+          lineStyle: { color: color, width: 1.8 },
           itemStyle: { color: color }
         }]
       });
       return chart;
     }
 
-    // Inisialisasi 8 Gauge
-    const gPmV   = createGauge("g_pm_v", "Tegangan (V)", "V", 0, 260, "#2196F3");
-    const gPmA   = createGauge("g_pm_a", "Arus (A)", "A", 0, 5, "#2196F3");
-    const gPmHz  = createGauge("g_pm_hz", "Frekuensi (Hz)", "Hz", 45, 55, "#2196F3");
-    const gPmKwh = createGauge("g_pm_kwh", "Energi (kWh)", "kWh", 0, 100, "#2196F3");
+    // Inisialisasi 8 Gauge (Gauge ke-4 sekarang Daya Aktif kW)
+    const gPmV  = createGauge("g_pm_v",  "V",  0, 260, "#2196F3", 2);
+    const gPmA  = createGauge("g_pm_a",  "A",  0, 5,   "#2196F3", 2);
+    const gPmHz = createGauge("g_pm_hz", "Hz", 45, 55, "#2196F3", 2);
+    const gPmKw = createGauge("g_pm_kw", "kW", 0, 5,   "#2196F3", 2);
 
-    const gAxV   = createGauge("g_ax_v", "Tegangan (V)", "V", 0, 260, "#FF9800");
-    const gAxA   = createGauge("g_ax_a", "Arus (A)", "A", 0, 5, "#FF9800");
-    const gAxHz  = createGauge("g_ax_hz", "Frekuensi (Hz)", "Hz", 45, 55, "#FF9800");
-    const gAxKwh = createGauge("g_ax_kwh", "Energi (kWh)", "kWh", 0, 100, "#FF9800");
+    const gAxV  = createGauge("g_ax_v",  "V",  0, 260, "#FF9800", 2);
+    const gAxA  = createGauge("g_ax_a",  "A",  0, 5,   "#FF9800", 2);
+    const gAxHz = createGauge("g_ax_hz", "Hz", 45, 55, "#FF9800", 2);
+    const gAxKw = createGauge("g_ax_kw", "kW", 0, 5,   "#FF9800", 2);
 
     // Inisialisasi 8 Grafik Tren
-    const tPmV  = createTrend("t_pm_v", "Tren Tegangan (V)", "#2196F3");
-    const tPmA  = createTrend("t_pm_a", "Tren Arus (A)", "#2196F3");
+    const tPmV  = createTrend("t_pm_v",  "Tren Tegangan (V)",   "#2196F3");
+    const tPmA  = createTrend("t_pm_a",  "Tren Arus (A)",       "#2196F3");
     const tPmHz = createTrend("t_pm_hz", "Tren Frekuensi (Hz)", "#2196F3");
     const tPmKw = createTrend("t_pm_kw", "Tren Daya Aktif (kW)", "#2196F3");
 
-    const tAxV  = createTrend("t_ax_v", "Tren Tegangan (V)", "#FF9800");
-    const tAxA  = createTrend("t_ax_a", "Tren Arus (A)", "#FF9800");
+    const tAxV  = createTrend("t_ax_v",  "Tren Tegangan (V)",   "#FF9800");
+    const tAxA  = createTrend("t_ax_a",  "Tren Arus (A)",       "#FF9800");
     const tAxHz = createTrend("t_ax_hz", "Tren Frekuensi (Hz)", "#FF9800");
     const tAxKw = createTrend("t_ax_kw", "Tren Daya Aktif (kW)", "#FF9800");
 
-    // Auto-resize saat jendela browser berubah ukuran
-    const allCharts = [gPmV, gPmA, gPmHz, gPmKwh, gAxV, gAxA, gAxHz, gAxKwh, tPmV, tPmA, tPmHz, tPmKw, tAxV, tAxA, tAxHz, tAxKw];
+    const allCharts = [gPmV, gPmA, gPmHz, gPmKw, gAxV, gAxA, gAxHz, gAxKw, tPmV, tPmA, tPmHz, tPmKw, tAxV, tAxA, tAxHz, tAxKw];
     window.addEventListener("resize", () => allCharts.forEach(c => c.resize()));
 
     function updateGauge(chart, val) {
       chart.setOption({ series: [{ data: [{ value: Number(val) }] }] });
     }
-
     function updateTrend(chart, labels, values) {
-      chart.setOption({
-        xAxis: { data: labels },
-        series: [{ data: values }]
-      });
+      chart.setOption({ xAxis: { data: labels }, series: [{ data: values }] });
     }
 
     // ================= KONEKSI MQTT OVER WEBSOCKETS =================
@@ -276,12 +326,10 @@
       statusBadge.className = "badge connected";
       client.subscribe(TOPIC);
     });
-
     client.on("close", () => {
       statusBadge.textContent = "● DISCONNECTED";
       statusBadge.className = "badge disconnected";
     });
-
     client.on("error", () => {
       statusBadge.textContent = "● DISCONNECTED";
       statusBadge.className = "badge disconnected";
@@ -309,11 +357,11 @@
           updateGauge(gPmV, row.V);
           updateGauge(gPmA, row.A);
           updateGauge(gPmHz, row.Hz);
-          updateGauge(gPmKwh, row.kWh);
-          document.getElementById("m_pm_kw").textContent = `${row.kW.toFixed(2)} kW`;
+          updateGauge(gPmKw, row.kW);
+          document.getElementById("m_pm_kwh").textContent = `${row.kWh.toFixed(3)} kWh`;
 
-          updateTrend(tPmV, lbl, slice.map(r => r.V.toFixed(2)));
-          updateTrend(tPmA, lbl, slice.map(r => r.A.toFixed(2)));
+          updateTrend(tPmV,  lbl, slice.map(r => r.V.toFixed(2)));
+          updateTrend(tPmA,  lbl, slice.map(r => r.A.toFixed(2)));
           updateTrend(tPmHz, lbl, slice.map(r => r.Hz.toFixed(2)));
           updateTrend(tPmKw, lbl, slice.map(r => r.kW.toFixed(2)));
         } else if (topic.includes("ax9l")) {
@@ -325,11 +373,11 @@
           updateGauge(gAxV, row.V);
           updateGauge(gAxA, row.A);
           updateGauge(gAxHz, row.Hz);
-          updateGauge(gAxKwh, row.kWh);
-          document.getElementById("m_ax_kw").textContent = `${row.kW.toFixed(2)} kW`;
+          updateGauge(gAxKw, row.kW);
+          document.getElementById("m_ax_kwh").textContent = `${row.kWh.toFixed(3)} kWh`;
 
-          updateTrend(tAxV, lbl, slice.map(r => r.V.toFixed(2)));
-          updateTrend(tAxA, lbl, slice.map(r => r.A.toFixed(2)));
+          updateTrend(tAxV,  lbl, slice.map(r => r.V.toFixed(2)));
+          updateTrend(tAxA,  lbl, slice.map(r => r.A.toFixed(2)));
           updateTrend(tAxHz, lbl, slice.map(r => r.Hz.toFixed(2)));
           updateTrend(tAxKw, lbl, slice.map(r => r.kW.toFixed(2)));
         }
