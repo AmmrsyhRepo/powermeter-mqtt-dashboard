@@ -220,9 +220,9 @@
   <div class="summary-bar">
     <div style="font-weight:700;color:#e2e8f0;">⚡ Total Beban Sistem</div>
     <div class="summary-metrics">
-      <span>Total Daya:<strong id="sum_total" style="color:#34d399;">0.00 kW</strong></span>
-      <span>PM2200:<strong id="sum_pm" style="color:#60a5fa;">0.00 kW (0%)</strong></span>
-      <span>AX9L:<strong id="sum_ax" style="color:#fb923c;">0.00 kW (0%)</strong></span>
+      <span>Total Daya:<strong id="sum_total" style="color:#34d399;">0.0 W</strong></span>
+      <span>PM2200:<strong id="sum_pm" style="color:#60a5fa;">0.0 W (0%)</strong></span>
+      <span>AX9L:<strong id="sum_ax" style="color:#fb923c;">0.0 W (0%)</strong></span>
     </div>
     <div class="split-bar">
       <div id="split_pm" class="split-pm"></div>
@@ -254,15 +254,15 @@
           <div id="g_pm_hz" class="gauge-box"></div>
         </div>
         <div class="gauge-card">
-          <div class="gauge-label">Daya Aktif (kW)</div>
-          <div id="g_pm_kw" class="gauge-box"></div>
+          <div class="gauge-label">Daya Aktif (W)</div>
+          <div id="g_pm_w" class="gauge-box"></div>
         </div>
       </div>
       <div class="grid-2-trend">
         <div id="t_pm_v" class="trend-box"></div>
         <div id="t_pm_a" class="trend-box"></div>
         <div id="t_pm_hz" class="trend-box"></div>
-        <div id="t_pm_kw" class="trend-box"></div>
+        <div id="t_pm_w" class="trend-box"></div>
       </div>
     </div>
 
@@ -289,15 +289,15 @@
           <div id="g_ax_hz" class="gauge-box"></div>
         </div>
         <div class="gauge-card">
-          <div class="gauge-label">Daya Aktif (kW)</div>
-          <div id="g_ax_kw" class="gauge-box"></div>
+          <div class="gauge-label">Daya Aktif (W)</div>
+          <div id="g_ax_w" class="gauge-box"></div>
         </div>
       </div>
       <div class="grid-2-trend">
         <div id="t_ax_v" class="trend-box"></div>
         <div id="t_ax_a" class="trend-box"></div>
         <div id="t_ax_hz" class="trend-box"></div>
-        <div id="t_ax_kw" class="trend-box"></div>
+        <div id="t_ax_w" class="trend-box"></div>
       </div>
     </div>
   </div>
@@ -317,7 +317,7 @@
             <th>Tegangan (V)</th>
             <th>Arus (A)</th>
             <th>Frekuensi (Hz)</th>
-            <th>Daya Aktif (kW)</th>
+            <th>Daya Aktif (W)</th>
             <th>Faktor Daya</th>
             <th>Energi (kWh)</th>
           </tr>
@@ -341,20 +341,20 @@
     const histAX = [];
     const logRecent = [];
 
-    let lastPmKw = 0;
-    let lastAxKw = 0;
+    let lastPmW = 0;
+    let lastAxW = 0;
 
     function updateSummaryBar() {
-      const total = lastPmKw + lastAxKw;
-      const pmPct = total > 0.001 ? (lastPmKw / total) * 100 : 0;
-      const axPct = total > 0.001 ? (lastAxKw / total) * 100 : 0;
+      const total = lastPmW + lastAxW;
+      const pmPct = total > 0.1 ? (lastPmW / total) * 100 : 0;
+      const axPct = total > 0.1 ? (lastAxW / total) * 100 : 0;
 
-      document.getElementById("sum_total").textContent = `${total.toFixed(2)} kW`;
-      document.getElementById("sum_pm").textContent    = `${lastPmKw.toFixed(2)} kW (${pmPct.toFixed(0)}%)`;
-      document.getElementById("sum_ax").textContent    = `${lastAxKw.toFixed(2)} kW (${axPct.toFixed(0)}%)`;
+      document.getElementById("sum_total").textContent = `${total.toFixed(1)} W`;
+      document.getElementById("sum_pm").textContent    = `${lastPmW.toFixed(1)} W (${pmPct.toFixed(0)}%)`;
+      document.getElementById("sum_ax").textContent    = `${lastAxW.toFixed(1)} W (${axPct.toFixed(0)}%)`;
 
-      document.getElementById("split_pm").style.width = `${total > 0.001 ? pmPct : 50}%`;
-      document.getElementById("split_ax").style.width = `${total > 0.001 ? axPct : 50}%`;
+      document.getElementById("split_pm").style.width = `${total > 0.1 ? pmPct : 50}%`;
+      document.getElementById("split_ax").style.width = `${total > 0.1 ? axPct : 50}%`;
     }
 
     // ================= HELPER GAUGE & TREND =================
@@ -421,28 +421,28 @@
     }
 
     // Inisialisasi 8 Gauge
-    const gPmV  = createGauge("g_pm_v",  "V",  0, 260, "#2196F3", 2);
-    const gPmA  = createGauge("g_pm_a",  "A",  0, 5,   "#2196F3", 2);
-    const gPmHz = createGauge("g_pm_hz", "Hz", 45, 55, "#2196F3", 2);
-    const gPmKw = createGauge("g_pm_kw", "kW", 0, 5,   "#2196F3", 2);
+    const gPmV  = createGauge("g_pm_v",  "V",  0, 260,  "#2196F3", 2);
+    const gPmA  = createGauge("g_pm_a",  "A",  0, 5,    "#2196F3", 2);
+    const gPmHz = createGauge("g_pm_hz", "Hz", 45, 55,  "#2196F3", 2);
+    const gPmW  = createGauge("g_pm_w",  "W",  0, 1000, "#2196F3", 1);
 
-    const gAxV  = createGauge("g_ax_v",  "V",  0, 260, "#FF9800", 2);
-    const gAxA  = createGauge("g_ax_a",  "A",  0, 5,   "#FF9800", 2);
-    const gAxHz = createGauge("g_ax_hz", "Hz", 45, 55, "#FF9800", 2);
-    const gAxKw = createGauge("g_ax_kw", "kW", 0, 5,   "#FF9800", 2);
+    const gAxV  = createGauge("g_ax_v",  "V",  0, 260,  "#FF9800", 2);
+    const gAxA  = createGauge("g_ax_a",  "A",  0, 5,    "#FF9800", 2);
+    const gAxHz = createGauge("g_ax_hz", "Hz", 45, 55,  "#FF9800", 2);
+    const gAxW  = createGauge("g_ax_w",  "W",  0, 1000, "#FF9800", 1);
 
     // Inisialisasi 8 Grafik Tren
     const tPmV  = createTrend("t_pm_v",  "Tren Tegangan (V)",   "#2196F3");
     const tPmA  = createTrend("t_pm_a",  "Tren Arus (A)",       "#2196F3");
     const tPmHz = createTrend("t_pm_hz", "Tren Frekuensi (Hz)", "#2196F3");
-    const tPmKw = createTrend("t_pm_kw", "Tren Daya Aktif (kW)", "#2196F3");
+    const tPmW  = createTrend("t_pm_w",  "Tren Daya Aktif (W)", "#2196F3");
 
     const tAxV  = createTrend("t_ax_v",  "Tren Tegangan (V)",   "#FF9800");
     const tAxA  = createTrend("t_ax_a",  "Tren Arus (A)",       "#FF9800");
     const tAxHz = createTrend("t_ax_hz", "Tren Frekuensi (Hz)", "#FF9800");
-    const tAxKw = createTrend("t_ax_kw", "Tren Daya Aktif (kW)", "#FF9800");
+    const tAxW  = createTrend("t_ax_w",  "Tren Daya Aktif (W)", "#FF9800");
 
-    const allCharts = [gPmV, gPmA, gPmHz, gPmKw, gAxV, gAxA, gAxHz, gAxKw, tPmV, tPmA, tPmHz, tPmKw, tAxV, tAxA, tAxHz, tAxKw];
+    const allCharts = [gPmV, gPmA, gPmHz, gPmW, gAxV, gAxA, gAxHz, gAxW, tPmV, tPmA, tPmHz, tPmW, tAxV, tAxA, tAxHz, tAxW];
     window.addEventListener("resize", () => allCharts.forEach(c => c.resize()));
 
     function updateGauge(chart, val) {
@@ -464,7 +464,7 @@
           <td>${r.V.toFixed(2)}</td>
           <td>${r.A.toFixed(2)}</td>
           <td>${r.Hz.toFixed(2)}</td>
-          <td>${r.kW.toFixed(2)}</td>
+          <td>${r.W.toFixed(1)}</td>
           <td>${r.CosPhi.toFixed(2)}</td>
           <td>${r.kWh.toFixed(3)}</td>
         </tr>
@@ -501,12 +501,14 @@
       try {
         const d = JSON.parse(message.toString());
         const waktu = new Date().toLocaleTimeString("id-ID", { hour12: false });
+        const rawKw = Number(d.kW ?? 0);
+        const watt  = Math.abs(rawKw * 1000);
         const row = {
           Waktu: waktu,
           V: Number(d.V ?? 0),
           A: Number(d.A ?? 0),
           Hz: Number(d.Hz ?? 0),
-          kW: Number(d.kW ?? 0),
+          W: Number(watt.toFixed(1)),
           CosPhi: Number(d.PF ?? d.cosphi ?? d.cos_phi ?? 0),
           kWh: Number(d.kWh ?? 0)
         };
@@ -520,17 +522,17 @@
           updateGauge(gPmV, row.V);
           updateGauge(gPmA, row.A);
           updateGauge(gPmHz, row.Hz);
-          updateGauge(gPmKw, row.kW);
+          updateGauge(gPmW, row.W);
           document.getElementById("m_pm_pf").textContent  = row.CosPhi.toFixed(2);
           document.getElementById("m_pm_kwh").textContent = `${row.kWh.toFixed(3)} kWh`;
 
           updateTrend(tPmV,  lbl, slice.map(r => r.V.toFixed(2)));
           updateTrend(tPmA,  lbl, slice.map(r => r.A.toFixed(2)));
           updateTrend(tPmHz, lbl, slice.map(r => r.Hz.toFixed(2)));
-          updateTrend(tPmKw, lbl, slice.map(r => r.kW.toFixed(2)));
+          updateTrend(tPmW,  lbl, slice.map(r => r.W.toFixed(1)));
           pushLogRow("Schneider PM2200", "tag-pm", row);
 
-          lastPmKw = row.kW;
+          lastPmW = row.W;
           updateSummaryBar();
         } else if (topic.includes("ax9l")) {
           histAX.push(row);
@@ -541,17 +543,17 @@
           updateGauge(gAxV, row.V);
           updateGauge(gAxA, row.A);
           updateGauge(gAxHz, row.Hz);
-          updateGauge(gAxKw, row.kW);
+          updateGauge(gAxW, row.W);
           document.getElementById("m_ax_pf").textContent  = row.CosPhi.toFixed(2);
           document.getElementById("m_ax_kwh").textContent = `${row.kWh.toFixed(3)} kWh`;
 
           updateTrend(tAxV,  lbl, slice.map(r => r.V.toFixed(2)));
           updateTrend(tAxA,  lbl, slice.map(r => r.A.toFixed(2)));
           updateTrend(tAxHz, lbl, slice.map(r => r.Hz.toFixed(2)));
-          updateTrend(tAxKw, lbl, slice.map(r => r.kW.toFixed(2)));
+          updateTrend(tAxW,  lbl, slice.map(r => r.W.toFixed(1)));
           pushLogRow("Renatta AX9L", "tag-ax", row);
 
-          lastAxKw = row.kW;
+          lastAxW = row.W;
           updateSummaryBar();
         }
       } catch (e) {
